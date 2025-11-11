@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Amp Test Report - Data Entry</title>
+  <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link rel="stylesheet" href="form.css">
+</head>
+<body>
+
+<!-- FORM VIEW -->
+<div id="formView">
+  <div class="container">
+    <h1>Amp Test Report</h1>
+
+    <h3>Basic Info</h3>
+    <input type="text" id="amp_name" placeholder="Brand *" required>
+    <input type="text" id="model" placeholder="Model *" required>
+    <input type="date" id="test_date" required>
+
+    <label style="display: flex; align-items: center; gap: 10px; margin-top: 10px;">
+      <span style="font-weight: 500;">Test Frequency:</span>
+      <select id="frequency" style="flex: 1;">
+        <option value="40">40 Hz</option>
+        <option value="1000">1,000 Hz</option>
+      </select>
+    </label>
+
+    <h3>Select Starting Voltages</h3>
+    <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px;">
+      <label style="display: flex; align-items: center; gap: 5px;">
+        <input type="checkbox" class="voltage-checkbox" value="13.8"> 13.8V
+      </label>
+      <label style="display: flex; align-items: center; gap: 5px;">
+        <input type="checkbox" class="voltage-checkbox" value="14.4"> 14.4V
+      </label>
+      <label style="display: flex; align-items: center; gap: 5px;">
+        <input type="checkbox" class="voltage-checkbox" value="15.6"> 15.6V
+      </label>
+    </div>
+
+    <div id="voltage-sections"></div>
+
+
+    <h3 id="thdn_header">THD+N (%)</h3>
+    <input type="number" id="thdn_5w" placeholder="THD+N at 5W" step="0.01">
+    <input type="number" id="thdn_half" placeholder="THD+N at ½ Rated" step="0.01">
+
+    <h3>Images</h3>
+    <label>THD+N Screenshot 1 <input type="file" id="thdn_image" accept="image/*"></label>
+    <label>THD+N Screenshot 2 <input type="file" id="thdn_image2" accept="image/*"></label>
+    <label>Thermal Image <input type="file" id="thermal_image" accept="image/*"></label>
+
+    <h3>Notes</h3>
+    <textarea id="notes" rows="4" placeholder="Test notes..."></textarea>
+
+    <button id="generatePdfBtn">Generate PDF</button>
+  </div>
+</div>
+
+<!-- REPORT VIEW (hidden, used for PDF generation) -->
+<div id="reportView" style="display: none;">
+  <div class="report-container">
+    <div class="watermark">
+      <img src="Assests/Bassahaulic_Only_PNG.png" alt="Bassahaulic">
+    </div>
+    <header class="report-header">
+      <h1 class="report-title" id="rep_amp_name">Amp Test Report</h1>
+      <h2 class="report-subtitle">Output Analysis</h2>
+      <div class="report-meta">
+        <div class="meta-grid">
+          <div class="meta-label">Test Date:</div>
+          <div id="rep_date">—</div>
+          <div class="meta-label">Test Frequency:</div>
+          <div id="rep_frequency">—</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="report-section">
+      <h2>Test Highlights</h2>
+      <div class="highlights-grid">
+        <div class="highlight-box">
+          <div class="highlight-label">Max Power @ Clipping</div>
+          <div class="highlight-value" id="rep_max_clip">—</div>
+        </div>
+        <div class="highlight-box">
+          <div class="highlight-label">Max Power @ 2% THD</div>
+          <div class="highlight-value" id="rep_max_thd">—</div>
+        </div>
+        <div class="highlight-box">
+          <div class="highlight-label">THD+N at 5W</div>
+          <div class="highlight-value" id="rep_thdn_5w">—</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="report-section">
+      <h2 id="rep_clip_header">Power Output @ Clipping (40 Hz)</h2>
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Voltage</th>
+            <th>1Ω</th>
+            <th>2Ω</th>
+            <th>4Ω</th>
+          </tr>
+        </thead>
+        <tbody id="rep_table_clip"></tbody>
+      </table>
+    </section>
+
+    <section class="report-section">
+      <h2 id="rep_thd_header">Power Output @ 2% THD (40 Hz)</h2>
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Voltage</th>
+            <th>1Ω</th>
+            <th>2Ω</th>
+            <th>4Ω</th>
+          </tr>
+        </thead>
+        <tbody id="rep_table_thd"></tbody>
+      </table>
+    </section>
+
+    <section class="report-section">
+      <h2 id="rep_thdn_section_header">THD+N Measurements</h2>
+      <div class="thdn-grid">
+        <div>
+          <strong id="rep_thdn_5w_label">THD+N at 5W, 40 Hz:</strong> <span id="rep_thdn_5w_detail">—</span>
+        </div>
+        <div>
+          <strong id="rep_thdn_half_label">THD+N at ½ Rated Power, 40 Hz:</strong> <span id="rep_thdn_half_detail">—</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="report-section" id="efficiency_section" style="display: none;">
+      <h2>Efficiency Analysis</h2>
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Voltage</th>
+            <th>Load</th>
+            <th>AC Output (W)</th>
+            <th>DC Input (A)</th>
+            <th>DC Input (W)</th>
+            <th>Efficiency</th>
+          </tr>
+        </thead>
+        <tbody id="efficiency_table"></tbody>
+      </table>
+    </section>
+
+    <section class="report-section" id="thdn_img_section" style="display: none;">
+      <h2>THD+N Screenshot 1</h2>
+      <img id="rep_thdn_img" class="report-image" alt="THD+N Screenshot 1">
+    </section>
+
+    <section class="report-section" id="thdn_img2_section" style="display: none;">
+      <h2>THD+N Screenshot 2</h2>
+      <img id="rep_thdn_img2" class="report-image" alt="THD+N Screenshot 2">
+    </section>
+
+    <section class="report-section" id="thermal_img_section" style="display: none;">
+      <h2>Thermal Image (after 1 min @ ½ Rated, 14.4V)</h2>
+      <img id="rep_thermal_img" class="report-image" alt="Thermal Image">
+    </section>
+
+    <section class="report-section" id="notes_section" style="display: none;">
+      <h2>Test Notes</h2>
+      <div class="notes-content" id="rep_notes"></div>
+    </section>
+
+    <footer class="report-footer">
+      <p>Generated with Amp Test Report Tool</p>
+    </footer>
+  </div>
+</div>
+
+<script src="form.js"></script>
+</body>
+</html>
